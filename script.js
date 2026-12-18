@@ -85,7 +85,7 @@ let reminders = JSON.parse(localStorage.getItem("atlas-reminders") || "[]").map(
   return {
     ...item,
     time,
-    notified: Boolean(item.notified) || !time || getReminderTimestamp({ date: item.date, time }) <= Date.now(),
+    notified: Boolean(item.notified) || !time || reminderTimeHasPassed({ date: item.date, time }),
   };
 });
 let audioContext;
@@ -110,6 +110,18 @@ function getReminderTimestamp(reminder) {
   const [year, month, day] = reminder.date.split("-").map(Number);
   const [hour, minute] = (reminder.time || "09:00").split(":").map(Number);
   return new Date(year, month - 1, day, hour, minute).getTime();
+}
+
+function reminderTimeHasPassed(reminder) {
+  const now = new Date();
+  const currentMinute = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    now.getHours(),
+    now.getMinutes(),
+  ).getTime();
+  return getReminderTimestamp(reminder) < currentMinute;
 }
 
 function getDefaultReminderTime(date) {
@@ -645,7 +657,7 @@ reminderForm.addEventListener("submit", (event) => {
     return;
   }
 
-  const reminderTimePassed = getReminderTimestamp(reminder) <= Date.now();
+  const reminderTimePassed = reminderTimeHasPassed(reminder);
   reminders.push({ ...reminder, notified: reminderTimePassed });
   saveReminders();
   renderReminders();
