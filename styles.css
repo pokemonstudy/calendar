@@ -407,12 +407,6 @@ h2 {
   font-weight: 800;
 }
 
-.reminder-form .reminder-validation {
-  color: #b42318;
-  font-size: 0.84rem;
-  font-weight: 800;
-}
-
 .reminder-form p,
 .reminder-status {
   color: var(--muted);
