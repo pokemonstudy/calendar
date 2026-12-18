@@ -60,6 +60,8 @@ const selectedDateLabel = document.querySelector("#selectedDateLabel");
 const eventList = document.querySelector("#eventList");
 const timetableList = document.querySelector("#timetableList");
 const mealList = document.querySelector("#mealList");
+const timetableSection = timetableList.closest(".info-section");
+const mealSection = mealList.closest(".info-section");
 const mealTag = document.querySelector("#mealTag");
 const classLabel = document.querySelector("#classLabel");
 const gradeSelect = document.querySelector("#gradeSelect");
@@ -151,6 +153,16 @@ function renderDetails() {
 
   // A one-day override wins over the recurring timetable for this weekday.
   const weekday = selectedDate.getDay(); // 0..6
+  const isWeekend = weekday === 0 || weekday === 6;
+  timetableSection.hidden = isWeekend;
+  mealSection.hidden = isWeekend;
+  if (isWeekend) {
+    timetableList.innerHTML = "";
+    mealTag.textContent = "";
+    mealList.innerHTML = "";
+    return;
+  }
+
   const ttKey = `${grade}-${klass}`;
   const dateTimetableKey = `${key}-${ttKey}`;
   const timetable = dateTimetables[dateTimetableKey]
