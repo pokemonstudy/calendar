@@ -83,7 +83,7 @@ let reminders = JSON.parse(localStorage.getItem("atlas-reminders") || "[]").map(
   return {
     ...item,
     time,
-    notified: item.notified ?? (!time || getReminderTimestamp({ date: item.date, time }) <= Date.now()),
+    notified: Boolean(item.notified) || !time || getReminderTimestamp({ date: item.date, time }) <= Date.now(),
   };
 });
 let audioContext;
@@ -307,8 +307,12 @@ function renderReminders() {
 }
 
 function checkReminders() {
+  const removedOldReminders = removePreviousDayReminders();
   const dueReminders = reminders.filter((item) => !item.notified && getReminderTimestamp(item) <= Date.now());
-  if (dueReminders.length === 0) return;
+  if (dueReminders.length === 0) {
+    if (removedOldReminders) renderReminders();
+    return;
+  }
 
   dueReminders.forEach((item) => {
     item.notified = true;
@@ -316,6 +320,16 @@ function checkReminders() {
   saveReminders();
   renderReminders();
   playReminderSound();
+}
+
+function removePreviousDayReminders() {
+  const today = toKey(new Date());
+  const remaining = reminders.filter((item) => item.date >= today);
+  if (remaining.length === reminders.length) return false;
+
+  reminders = remaining;
+  saveReminders();
+  return true;
 }
 
 function saveReminders() {
@@ -610,12 +624,17 @@ reminderForm.addEventListener("submit", (event) => {
     return;
   }
 
-  reminders.push({ ...reminder, notified: false });
+  const reminderTimePassed = getReminderTimestamp(reminder) <= Date.now();
+  reminders.push({ ...reminder, notified: reminderTimePassed });
   saveReminders();
   renderReminders();
-  audioStatus.textContent = audioContext?.state === "running"
-    ? "알림을 저장했습니다. 소리가 나도록 페이지를 열어 두세요."
-    : "알림을 저장했습니다. 소리를 활성화하려면 알림 설정 버튼을 눌러 주세요.";
+  if (reminderTimePassed) {
+    audioStatus.textContent = "선택한 시각이 지나 이 알림은 울리지 않습니다.";
+  } else {
+    audioStatus.textContent = audioContext?.state === "running"
+      ? "알림을 저장했습니다. 소리가 나도록 페이지를 열어 두세요."
+      : "알림을 저장했습니다. 소리를 활성화하려면 알림 설정 버튼을 눌러 주세요.";
+  }
   reminderDialog.close();
 });
 
@@ -632,4 +651,5 @@ editTimetableButton.addEventListener("click", openTimetableEditor);
 
 document.addEventListener("visibilitychange", checkReminders);
 window.setInterval(checkReminders, 1000);
+checkReminders();
 render();
