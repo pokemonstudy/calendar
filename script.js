@@ -33,17 +33,16 @@ const defaultSubjectsByGrade = {
   3: ["영어", "과학", "수학", "국어", "사회", "음악"],
 };
 
-// Timetables are stored per "grade-class" key, and per weekday (0=일, 1=월 ... 6=토)
+// Timetables are stored per "grade-class" key, and per weekday (1=월 ... 5=금)
 let timetables = JSON.parse(localStorage.getItem("atlas-timetables") || "null");
 if (!timetables) {
   timetables = {};
-  // initialize default for grades 1-3 and classes 1-4, weekdays 0-6
+  // initialize default for grades 1-3 and classes 1-4, weekdays 1-5
   for (let g = 1; g <= 3; g += 1) {
     for (let c = 1; c <= 4; c += 1) {
       const key = `${g}-${c}`;
       timetables[key] = {};
-      for (let d = 0; d <= 6; d += 1) {
-        // default: same subjects for all weekdays (you can change weekend defaults later)
+      for (let d = 1; d <= 5; d += 1) {
         timetables[key][d] = defaultSubjectsByGrade[g].slice();
       }
     }
@@ -232,7 +231,7 @@ function openTimetableEditor() {
   weekdayWrap.innerHTML = `<label style="font-weight:800;color:#647083;">요일:</label>`;
   const weekdaySelect = document.createElement("select");
   const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
-  for (let d = 0; d <= 6; d += 1) {
+  for (let d = 1; d <= 5; d += 1) {
     const opt = document.createElement("option");
     opt.value = String(d);
     opt.textContent = dayNames[d];
@@ -251,7 +250,7 @@ function openTimetableEditor() {
   applyAllCheckbox.id = "applyAllWeekdays";
   applyAllWrap.appendChild(applyAllCheckbox);
   const applyAllText = document.createElement("span");
-  applyAllText.textContent = "모든 요일에 적용";
+  applyAllText.textContent = "평일 전체에 적용";
   applyAllText.style.color = "#647083";
   applyAllText.style.fontWeight = "800";
   applyAllWrap.appendChild(applyAllText);
@@ -396,7 +395,7 @@ function openTimetableEditor() {
       }
       if (!timetables[target]) timetables[target] = {};
       if (applyAll) {
-        for (let d = 0; d <= 6; d += 1) {
+        for (let d = 1; d <= 5; d += 1) {
           timetables[target][d] = newSubjects.slice();
         }
       } else {
