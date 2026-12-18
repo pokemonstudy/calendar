@@ -362,6 +362,70 @@ h2 {
   padding: 6px 9px;
 }
 
+.reminder-dialog {
+  width: min(380px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.reminder-dialog::backdrop {
+  background: rgba(23, 33, 43, 0.4);
+}
+
+.reminder-form {
+  display: grid;
+  gap: 10px;
+}
+
+.reminder-form h3,
+.reminder-form p {
+  margin: 0;
+}
+
+.reminder-form label {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.reminder-form input {
+  padding: 0 12px;
+}
+
+.reminder-form p,
+.reminder-status {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.reminder-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.reminder-actions .primary-button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+}
+
+.reminder-status {
+  margin: 0 0 10px;
+}
+
+.reminder-list li {
+  flex-wrap: wrap;
+}
+
+.reminder-list strong {
+  flex: 1;
+}
+
 .timetable,
 .meal-list,
 .reminder-list {

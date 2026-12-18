@@ -63,7 +63,19 @@
             <p class="panel-kicker">선택한 날짜</p>
             <h2 id="selectedDateLabel"></h2>
             <div id="eventList" class="event-list"></div>
-            <button id="reminderButton" class="primary-button">알림 설정</button>
+            <button id="reminderButton" class="primary-button" type="button">알림 설정</button>
+            <dialog id="reminderDialog" class="reminder-dialog">
+              <form id="reminderForm" class="reminder-form">
+                <h3>알림 시간 설정</h3>
+                <label for="reminderTime">알림 시간</label>
+                <input id="reminderTime" type="time" required />
+                <p>알림 시간에 소리가 나도록 이 페이지를 열어 두세요.</p>
+                <div class="reminder-actions">
+                  <button class="primary-button" type="submit">저장</button>
+                  <button id="cancelReminder" class="text-button" type="button">취소</button>
+                </div>
+              </form>
+            </dialog>
           </div>
 
           <div class="info-section">
@@ -90,6 +102,9 @@
               <h3>알림</h3>
               <button id="clearReminders" class="text-button">전체 삭제</button>
             </div>
+            <p id="audioStatus" class="reminder-status" role="status" aria-live="polite">
+              소리 알림은 페이지가 열려 있는 동안 재생됩니다.
+            </p>
             <ul id="reminderList" class="reminder-list"></ul>
           </div>
         </aside>

@@ -67,11 +67,23 @@ const gradeSelect = document.querySelector("#gradeSelect");
 const classSelect = document.querySelector("#classSelect");
 const searchInput = document.querySelector("#searchInput");
 const reminderList = document.querySelector("#reminderList");
+const reminderDialog = document.querySelector("#reminderDialog");
+const reminderForm = document.querySelector("#reminderForm");
+const reminderTimeInput = document.querySelector("#reminderTime");
+const audioStatus = document.querySelector("#audioStatus");
 const editTimetableButton = document.querySelector("#editTimetable");
 
-let currentDate = new Date(2026, 6, 1);
-let selectedDate = new Date(2026, 6, 1);
-let reminders = JSON.parse(localStorage.getItem("atlas-reminders") || "[]");
+let currentDate = new Date();
+let selectedDate = new Date();
+let reminders = JSON.parse(localStorage.getItem("atlas-reminders") || "[]").map((item) => {
+  const time = item.time || "";
+  return {
+    ...item,
+    time,
+    notified: item.notified ?? (!time || getReminderTimestamp({ date: item.date, time }) <= Date.now()),
+  };
+});
+let audioContext;
 
 function toKey(date) {
   const year = date.getFullYear();
@@ -87,6 +99,86 @@ function formatDate(date) {
     day: "numeric",
     weekday: "long",
   });
+}
+
+function getReminderTimestamp(reminder) {
+  const [year, month, day] = reminder.date.split("-").map(Number);
+  const [hour, minute] = (reminder.time || "09:00").split(":").map(Number);
+  return new Date(year, month - 1, day, hour, minute).getTime();
+}
+
+function getDefaultReminderTime(date) {
+  const now = new Date();
+  if (toKey(date) !== toKey(now)) return "09:00";
+
+  const nextTime = new Date(now.getTime() + 5 * 60 * 1000);
+  return `${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
+}
+
+function activateReminderAudio() {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    audioStatus.textContent = "이 브라우저는 소리 알림을 지원하지 않습니다.";
+    return;
+  }
+
+  if (!audioContext) {
+    try {
+      audioContext = new AudioContextConstructor();
+    } catch (error) {
+      console.error("소리 알림을 초기화하지 못했습니다.", error);
+      audioStatus.textContent = "소리 알림을 시작할 수 없습니다. 브라우저 설정을 확인해 주세요.";
+      return;
+    }
+  }
+
+  if (audioContext.state === "running") {
+    audioStatus.textContent = "소리 알림이 준비되었습니다. 알림 시간까지 페이지를 열어 두세요.";
+    return;
+  }
+
+  audioContext.resume().then(() => {
+    audioStatus.textContent = "소리 알림이 준비되었습니다. 알림 시간까지 페이지를 열어 두세요.";
+  }).catch((error) => {
+    console.error("소리 알림을 활성화하지 못했습니다.", error);
+    audioStatus.textContent = "소리를 재생할 수 없습니다. 브라우저의 소리 설정을 확인해 주세요.";
+  });
+}
+
+function playReminderSound() {
+  if (!audioContext) {
+    audioStatus.textContent = "소리 알림을 사용할 수 없습니다. 알림 설정 버튼을 눌러 소리를 활성화해 주세요.";
+    return;
+  }
+
+  if (audioContext.state !== "running") {
+    audioContext.resume().then(() => {
+      if (audioContext.state === "running") {
+        playReminderSound();
+      } else {
+        audioStatus.textContent = "브라우저가 소리 재생을 차단했습니다. 페이지에서 소리를 활성화해 주세요.";
+      }
+    }).catch((error) => {
+      console.error("알림 소리를 재생하지 못했습니다.", error);
+      audioStatus.textContent = "알림 소리를 재생하지 못했습니다. 브라우저의 소리 설정을 확인해 주세요.";
+    });
+    return;
+  }
+
+  [880, 660, 880].forEach((frequency, index) => {
+    const startTime = audioContext.currentTime + index * 0.28;
+    const oscillator = audioContext.createOscillator();
+    const volume = audioContext.createGain();
+    oscillator.frequency.value = frequency;
+    volume.gain.setValueAtTime(0.0001, startTime);
+    volume.gain.exponentialRampToValueAtTime(0.2, startTime + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.2);
+    oscillator.connect(volume);
+    volume.connect(audioContext.destination);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.22);
+  });
+  audioStatus.textContent = "알림 시간이 되어 소리 알림을 재생했습니다.";
 }
 
 function renderCalendar() {
@@ -182,9 +274,21 @@ function renderDetails() {
 function renderReminders() {
   reminderList.innerHTML = reminders.length
     ? reminders
-        .map((item) => `<li><span>${item.date}</span><strong>${item.title}</strong></li>`)
+        .map((item) => `<li><span>${item.date} ${item.time || "시간 미설정"}</span><strong>${item.title}</strong><span>${item.notified ? "완료" : "대기 중"}</span></li>`)
         .join("")
     : '<li class="empty">설정된 알림이 없습니다.</li>';
+}
+
+function checkReminders() {
+  const dueReminders = reminders.filter((item) => !item.notified && getReminderTimestamp(item) <= Date.now());
+  if (dueReminders.length === 0) return;
+
+  dueReminders.forEach((item) => {
+    item.notified = true;
+  });
+  saveReminders();
+  renderReminders();
+  playReminderSound();
 }
 
 function saveReminders() {
@@ -438,13 +542,43 @@ document.querySelector("#nextMonth").addEventListener("click", () => {
 });
 
 document.querySelector("#reminderButton").addEventListener("click", () => {
+  activateReminderAudio();
+  reminderTimeInput.value = getDefaultReminderTime(selectedDate);
+  reminderTimeInput.setCustomValidity("");
+  reminderDialog.showModal();
+});
+
+reminderTimeInput.addEventListener("input", () => {
+  reminderTimeInput.setCustomValidity("");
+});
+
+document.querySelector("#cancelReminder").addEventListener("click", () => {
+  reminderDialog.close();
+});
+
+reminderForm.addEventListener("submit", (event) => {
+  event.preventDefault();
   const key = toKey(selectedDate);
   const title = events[key]?.[0]?.title || "개인 일정 확인";
-  if (!reminders.some((item) => item.date === key && item.title === title)) {
-    reminders.push({ date: key, title });
-    saveReminders();
-    renderReminders();
+  const reminder = { date: key, title, time: reminderTimeInput.value };
+  if (getReminderTimestamp(reminder) <= Date.now()) {
+    reminderTimeInput.setCustomValidity("현재 시각보다 나중의 시간을 선택해 주세요.");
+    reminderTimeInput.reportValidity();
+    return;
   }
+
+  if (reminders.some((item) => item.date === key && item.title === title && item.time === reminder.time)) {
+    audioStatus.textContent = "같은 날짜와 시간에 동일한 알림이 이미 설정되어 있습니다.";
+    return;
+  }
+
+  reminders.push({ ...reminder, notified: false });
+  saveReminders();
+  renderReminders();
+  audioStatus.textContent = audioContext?.state === "running"
+    ? "알림을 저장했습니다. 소리가 나도록 페이지를 열어 두세요."
+    : "알림을 저장했습니다. 소리를 활성화하려면 알림 설정 버튼을 눌러 주세요.";
+  reminderDialog.close();
 });
 
 document.querySelector("#clearReminders").addEventListener("click", () => {
@@ -458,4 +592,6 @@ classSelect.addEventListener("change", renderDetails);
 searchInput.addEventListener("input", renderCalendar);
 editTimetableButton.addEventListener("click", openTimetableEditor);
 
+document.addEventListener("visibilitychange", checkReminders);
+window.setInterval(checkReminders, 1000);
 render();
