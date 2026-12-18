@@ -69,7 +69,9 @@ const searchInput = document.querySelector("#searchInput");
 const reminderList = document.querySelector("#reminderList");
 const reminderDialog = document.querySelector("#reminderDialog");
 const reminderForm = document.querySelector("#reminderForm");
+const reminderNameInput = document.querySelector("#reminderName");
 const reminderTimeInput = document.querySelector("#reminderTime");
+const reminderTimePreview = document.querySelector("#reminderTimePreview");
 const audioStatus = document.querySelector("#audioStatus");
 const editTimetableButton = document.querySelector("#editTimetable");
 
@@ -113,6 +115,10 @@ function getDefaultReminderTime(date) {
 
   const nextTime = new Date(now.getTime() + 5 * 60 * 1000);
   return `${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
+}
+
+function getDefaultReminderName(date) {
+  return events[toKey(date)]?.[0]?.title || "개인 일정 확인";
 }
 
 function activateReminderAudio() {
@@ -272,11 +278,30 @@ function renderDetails() {
 }
 
 function renderReminders() {
-  reminderList.innerHTML = reminders.length
-    ? reminders
-        .map((item) => `<li><span>${item.date} ${item.time || "시간 미설정"}</span><strong>${item.title}</strong><span>${item.notified ? "완료" : "대기 중"}</span></li>`)
-        .join("")
-    : '<li class="empty">설정된 알림이 없습니다.</li>';
+  reminderList.replaceChildren();
+  if (reminders.length === 0) {
+    const emptyMessage = document.createElement("li");
+    emptyMessage.className = "empty";
+    emptyMessage.textContent = "설정된 알림이 없습니다.";
+    reminderList.append(emptyMessage);
+    return;
+  }
+
+  reminders.forEach((item) => {
+    const row = document.createElement("li");
+    const date = document.createElement("span");
+    const name = document.createElement("strong");
+    const time = document.createElement("time");
+    const status = document.createElement("span");
+
+    date.textContent = item.date;
+    name.textContent = item.title;
+    time.textContent = item.time || "시간 미설정";
+    if (item.time) time.dateTime = `${item.date}T${item.time}`;
+    status.textContent = item.notified ? "완료" : "대기 중";
+    row.append(date, name, time, status);
+    reminderList.append(row);
+  });
 }
 
 function checkReminders() {
@@ -543,13 +568,23 @@ document.querySelector("#nextMonth").addEventListener("click", () => {
 
 document.querySelector("#reminderButton").addEventListener("click", () => {
   activateReminderAudio();
+  reminderNameInput.value = getDefaultReminderName(selectedDate);
   reminderTimeInput.value = getDefaultReminderTime(selectedDate);
+  reminderTimePreview.textContent = `설정 시각: ${reminderTimeInput.value}`;
+  reminderNameInput.setCustomValidity("");
   reminderTimeInput.setCustomValidity("");
   reminderDialog.showModal();
 });
 
+reminderNameInput.addEventListener("input", () => {
+  reminderNameInput.setCustomValidity("");
+});
+
 reminderTimeInput.addEventListener("input", () => {
   reminderTimeInput.setCustomValidity("");
+  reminderTimePreview.textContent = reminderTimeInput.value
+    ? `설정 시각: ${reminderTimeInput.value}`
+    : "알림 시간을 선택해 주세요.";
 });
 
 document.querySelector("#cancelReminder").addEventListener("click", () => {
@@ -559,7 +594,13 @@ document.querySelector("#cancelReminder").addEventListener("click", () => {
 reminderForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const key = toKey(selectedDate);
-  const title = events[key]?.[0]?.title || "개인 일정 확인";
+  const title = reminderNameInput.value.trim();
+  if (!title) {
+    reminderNameInput.setCustomValidity("알림명을 입력해 주세요.");
+    reminderNameInput.reportValidity();
+    return;
+  }
+
   const reminder = { date: key, title, time: reminderTimeInput.value };
   if (getReminderTimestamp(reminder) <= Date.now()) {
     reminderTimeInput.setCustomValidity("현재 시각보다 나중의 시간을 선택해 주세요.");

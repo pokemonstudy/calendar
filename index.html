@@ -67,8 +67,11 @@
             <dialog id="reminderDialog" class="reminder-dialog">
               <form id="reminderForm" class="reminder-form">
                 <h3>알림 시간 설정</h3>
-                <label for="reminderTime">알림 시간</label>
-                <input id="reminderTime" type="time" required />
+                <label for="reminderName">알림명</label>
+                <input id="reminderName" type="text" maxlength="80" required />
+                <label for="reminderTime">알림 시간 (시:분)</label>
+                <input id="reminderTime" type="time" lang="ko" step="60" required />
+                <output id="reminderTimePreview" class="reminder-time-preview" aria-live="polite"></output>
                 <p>알림 시간에 소리가 나도록 이 페이지를 열어 두세요.</p>
                 <div class="reminder-actions">
                   <button class="primary-button" type="submit">저장</button>

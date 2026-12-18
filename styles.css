@@ -396,6 +396,12 @@ h2 {
   padding: 0 12px;
 }
 
+.reminder-time-preview {
+  color: var(--accent-dark);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
 .reminder-form p,
 .reminder-status {
   color: var(--muted);
@@ -424,6 +430,12 @@ h2 {
 
 .reminder-list strong {
   flex: 1;
+}
+
+.reminder-list time {
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
 }
 
 .timetable,
