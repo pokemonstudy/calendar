@@ -233,10 +233,9 @@ function renderCalendar() {
 
     button.innerHTML = `
       <span class="day-number">${date.getDate()}</span>
-      <span class="chips">
-        ${dayEvents.map((event) => `<span class="chip ${event.type}">${event.title}</span>`).join("")}
-        ${dayMeal ? '<span class="chip meal">급식</span>' : ""}
-      </span>
+      ${dayEvents.length
+        ? `<span class="chips">${dayEvents.map((event) => `<span class="chip ${event.type}">${event.title}</span>`).join("")}</span>`
+        : ""}
     `;
 
     button.addEventListener("click", () => {
