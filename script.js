@@ -72,6 +72,8 @@ const reminderForm = document.querySelector("#reminderForm");
 const reminderNameInput = document.querySelector("#reminderName");
 const reminderTimeInput = document.querySelector("#reminderTime");
 const reminderTimePreview = document.querySelector("#reminderTimePreview");
+const reminderDatePreview = document.querySelector("#reminderDatePreview");
+const reminderValidationMessage = document.querySelector("#reminderValidationMessage");
 const audioStatus = document.querySelector("#audioStatus");
 const editTimetableButton = document.querySelector("#editTimetable");
 
@@ -113,8 +115,25 @@ function getDefaultReminderTime(date) {
   const now = new Date();
   if (toKey(date) !== toKey(now)) return "09:00";
 
-  const nextTime = new Date(now.getTime() + 5 * 60 * 1000);
+  const nextTime = new Date(now);
+  nextTime.setHours(now.getHours() + 1, 0, 0, 0);
   return `${String(nextTime.getHours()).padStart(2, "0")}:${String(nextTime.getMinutes()).padStart(2, "0")}`;
+}
+
+function getReminderValidationMessage(reminder) {
+  const now = new Date();
+  const todayKey = toKey(now);
+  if (reminder.date < todayKey) {
+    return "선택한 날짜가 이미 지났습니다. 오늘 이후 날짜를 선택해 주세요.";
+  }
+  if (reminder.date > todayKey) return "";
+
+  const [hour, minute] = reminder.time.split(":").map(Number);
+  const selectedMinutes = hour * 60 + minute;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  return selectedMinutes <= currentMinutes
+    ? "오늘 알림은 현재 시각보다 늦은 시간을 선택해 주세요."
+    : "";
 }
 
 function getDefaultReminderName(date) {
@@ -570,18 +589,23 @@ document.querySelector("#reminderButton").addEventListener("click", () => {
   activateReminderAudio();
   reminderNameInput.value = getDefaultReminderName(selectedDate);
   reminderTimeInput.value = getDefaultReminderTime(selectedDate);
+  reminderDatePreview.textContent = `알림 날짜: ${formatDate(selectedDate)}`;
   reminderTimePreview.textContent = `설정 시각: ${reminderTimeInput.value}`;
   reminderNameInput.setCustomValidity("");
   reminderTimeInput.setCustomValidity("");
+  reminderValidationMessage.hidden = true;
+  reminderValidationMessage.textContent = "";
   reminderDialog.showModal();
 });
 
 reminderNameInput.addEventListener("input", () => {
   reminderNameInput.setCustomValidity("");
+  reminderValidationMessage.hidden = true;
 });
 
 reminderTimeInput.addEventListener("input", () => {
   reminderTimeInput.setCustomValidity("");
+  reminderValidationMessage.hidden = true;
   reminderTimePreview.textContent = reminderTimeInput.value
     ? `설정 시각: ${reminderTimeInput.value}`
     : "알림 시간을 선택해 주세요.";
@@ -602,9 +626,10 @@ reminderForm.addEventListener("submit", (event) => {
   }
 
   const reminder = { date: key, title, time: reminderTimeInput.value };
-  if (getReminderTimestamp(reminder) <= Date.now()) {
-    reminderTimeInput.setCustomValidity("현재 시각보다 나중의 시간을 선택해 주세요.");
-    reminderTimeInput.reportValidity();
+  const validationMessage = getReminderValidationMessage(reminder);
+  if (validationMessage) {
+    reminderValidationMessage.textContent = validationMessage;
+    reminderValidationMessage.hidden = false;
     return;
   }
 
