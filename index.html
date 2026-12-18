@@ -115,6 +115,15 @@
       </section>
     </main>
 
+    <dialog id="alarmAlertDialog" class="alarm-alert-dialog" role="alertdialog" aria-labelledby="alarmAlertHeading">
+      <div class="alarm-alert-content">
+        <p class="eyebrow">알림</p>
+        <h2 id="alarmAlertHeading">알림 시간이 되었습니다</h2>
+        <ul id="alarmAlertList" aria-live="assertive"></ul>
+        <button id="dismissAlarmAlert" class="primary-button" type="button">확인</button>
+      </div>
+    </dialog>
+
     <script src="./script.js?v=reminder-expiry"></script>
   </body>
 </html>

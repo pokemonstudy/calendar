@@ -74,6 +74,8 @@ const reminderTimeInput = document.querySelector("#reminderTime");
 const reminderTimePreview = document.querySelector("#reminderTimePreview");
 const reminderDatePreview = document.querySelector("#reminderDatePreview");
 const audioStatus = document.querySelector("#audioStatus");
+const alarmAlertDialog = document.querySelector("#alarmAlertDialog");
+const alarmAlertList = document.querySelector("#alarmAlertList");
 const editTimetableButton = document.querySelector("#editTimetable");
 
 let currentDate = new Date();
@@ -319,7 +321,18 @@ function checkReminders() {
   });
   saveReminders();
   renderReminders();
+  showAlarmAlert(dueReminders);
   playReminderSound();
+}
+
+function showAlarmAlert(dueReminders) {
+  dueReminders.forEach((reminder) => {
+    const item = document.createElement("li");
+    item.textContent = reminder.title;
+    alarmAlertList.append(item);
+  });
+
+  if (!alarmAlertDialog.open) alarmAlertDialog.showModal();
 }
 
 function removePreviousDayReminders() {
@@ -606,6 +619,14 @@ reminderTimeInput.addEventListener("input", () => {
 
 document.querySelector("#cancelReminder").addEventListener("click", () => {
   reminderDialog.close();
+});
+
+document.querySelector("#dismissAlarmAlert").addEventListener("click", () => {
+  alarmAlertDialog.close();
+});
+
+alarmAlertDialog.addEventListener("close", () => {
+  alarmAlertList.replaceChildren();
 });
 
 reminderForm.addEventListener("submit", (event) => {
