@@ -117,6 +117,16 @@ function normalizeSearchText(text) {
 }
 
 function parseSearchDate(query) {
+  const koreanDate = String(query || "").trim().match(
+    /^(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일$/,
+  );
+  if (koreanDate) {
+    const year = Number(koreanDate[1] || Object.keys(events)[0]?.slice(0, 4));
+    if (year) {
+      return new Date(year, Number(koreanDate[2]) - 1, Number(koreanDate[3]));
+    }
+  }
+
   const normalized = normalizeSearchText(query);
   let match = normalized.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (match) {
