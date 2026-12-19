@@ -52,6 +52,7 @@ if (!timetables) {
 
 // Date-specific timetable overrides take precedence over the recurring weekday timetable.
 let dateTimetables = JSON.parse(localStorage.getItem("atlas-date-timetables") || "{}");
+let dateMemos = JSON.parse(localStorage.getItem("atlas-date-memos") || "{}");
 
 const calendarGrid = document.querySelector("#calendarGrid");
 const monthLabel = document.querySelector("#monthLabel");
@@ -77,6 +78,10 @@ const audioStatus = document.querySelector("#audioStatus");
 const alarmAlertDialog = document.querySelector("#alarmAlertDialog");
 const alarmAlertList = document.querySelector("#alarmAlertList");
 const editTimetableButton = document.querySelector("#editTimetable");
+const dateMemoInput = document.querySelector("#dateMemo");
+const memoStatus = document.querySelector("#memoStatus");
+const saveMemoButton = document.querySelector("#saveMemo");
+const deleteMemoButton = document.querySelector("#deleteMemo");
 
 let currentDate = new Date();
 let selectedDate = new Date();
@@ -162,6 +167,14 @@ function findSearchMatch(query) {
       && parsedDate.getDate() === day
     ) {
       return parsedDate;
+    }
+  }
+
+  const memoKeys = Object.keys(dateMemos).sort();
+  for (const key of memoKeys) {
+    if (normalizeSearchText(`${key} ${dateMemos[key]}`).includes(normalizedQuery)) {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(year, month - 1, day);
     }
   }
 
@@ -313,7 +326,8 @@ function renderCalendar() {
     const key = toKey(date);
     const dayEvents = events[key] || [];
     const dayMeal = meals[date.getDay()];
-    const searchable = [key, ...dayEvents.map((event) => `${event.title} ${event.note}`), ...(dayMeal || [])]
+    const dayMemo = dateMemos[key] || "";
+    const searchable = [key, ...dayEvents.map((event) => `${event.title} ${event.note}`), ...(dayMeal || []), dayMemo]
       .join(" ")
       .toLowerCase();
     const matches = !query || searchable.includes(query) || key === searchedDateKey;
@@ -331,6 +345,7 @@ function renderCalendar() {
       ${dayEvents.length
         ? `<span class="chips">${dayEvents.map((event) => `<span class="chip ${event.type}">${event.title}</span>`).join("")}</span>`
         : ""}
+      ${dayMemo ? '<span class="memo-chip">메모</span>' : ""}
     `;
 
     button.addEventListener("click", () => {
@@ -347,6 +362,11 @@ function renderDetails() {
   const key = toKey(selectedDate);
   const dayEvents = events[key] || [];
   selectedDateLabel.textContent = formatDate(selectedDate);
+
+  const memo = dateMemos[key] || "";
+  dateMemoInput.value = memo;
+  memoStatus.textContent = memo ? "저장됨" : "메모 없음";
+  deleteMemoButton.disabled = !memo;
 
   eventList.innerHTML = dayEvents.length
     ? dayEvents
@@ -461,6 +481,10 @@ function saveTimetables() {
 
 function saveDateTimetables() {
   localStorage.setItem("atlas-date-timetables", JSON.stringify(dateTimetables));
+}
+
+function saveDateMemos() {
+  localStorage.setItem("atlas-date-memos", JSON.stringify(dateMemos));
 }
 
 function openTimetableEditor() {
@@ -784,6 +808,25 @@ searchInput.addEventListener("input", () => {
   }
 });
 editTimetableButton.addEventListener("click", openTimetableEditor);
+
+saveMemoButton.addEventListener("click", () => {
+  const key = toKey(selectedDate);
+  const memo = dateMemoInput.value.trim();
+  if (!memo) {
+    delete dateMemos[key];
+  } else {
+    dateMemos[key] = dateMemoInput.value.trim();
+  }
+  saveDateMemos();
+  render();
+});
+
+deleteMemoButton.addEventListener("click", () => {
+  const key = toKey(selectedDate);
+  delete dateMemos[key];
+  saveDateMemos();
+  render();
+});
 
 document.addEventListener("visibilitychange", checkReminders);
 window.setInterval(checkReminders, 1000);

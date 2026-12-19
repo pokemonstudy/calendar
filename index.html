@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>아틀라스 동아리 일정 캘린더</title>
-    <link rel="stylesheet" href="./styles.css?v=date-search-highlight-20261219" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css?v=date-memo-20261219" />
   </head>
   <body>
     <main class="app-shell">
@@ -84,6 +85,19 @@
 
           <div class="info-section">
             <div class="section-heading">
+              <h3>메모</h3>
+              <span id="memoStatus"></span>
+            </div>
+            <textarea id="dateMemo" class="date-memo" rows="5" maxlength="1000"
+              placeholder="선택한 날짜의 메모를 입력하세요."></textarea>
+            <div class="memo-actions">
+              <button id="saveMemo" class="primary-button" type="button">메모 저장</button>
+              <button id="deleteMemo" class="text-button" type="button">삭제</button>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <div class="section-heading">
               <h3>시간표</h3>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span id="classLabel"></span>
@@ -124,6 +138,6 @@
       </div>
     </dialog>
 
-    <script src="./script.js?v=date-search-highlight-20261219"></script>
+    <script src="./script.js?v=date-memo-20261219"></script>
   </body>
 </html>

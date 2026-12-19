@@ -262,6 +262,18 @@ select {
   margin-top: 7px;
 }
 
+.memo-chip {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 3px 6px;
+  border: 1px solid #6a55c6;
+  border-radius: 6px;
+  background: #f2efff;
+  color: #5542ae;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
 .chip {
   overflow: hidden;
   padding: 4px 6px;
@@ -373,6 +385,31 @@ h2 {
   border-radius: 8px;
   background: #fbfcfd;
   padding: 6px 9px;
+}
+
+.text-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.date-memo {
+  width: 100%;
+  min-height: 112px;
+  resize: vertical;
+  padding: 10px 12px;
+  line-height: 1.55;
+}
+
+.memo-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.memo-actions .primary-button {
+  margin: 0;
 }
 
 .reminder-dialog {
