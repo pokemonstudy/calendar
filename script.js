@@ -295,7 +295,10 @@ function playReminderSound() {
 }
 
 function renderCalendar() {
-  const query = searchInput.value.trim().toLowerCase();
+  const searchValue = searchInput.value.trim();
+  const query = searchValue.toLowerCase();
+  const searchedDate = parseSearchDate(searchValue);
+  const searchedDateKey = searchedDate ? toKey(searchedDate) : null;
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const firstDay = new Date(year, month, 1);
@@ -313,13 +316,14 @@ function renderCalendar() {
     const searchable = [key, ...dayEvents.map((event) => `${event.title} ${event.note}`), ...(dayMeal || [])]
       .join(" ")
       .toLowerCase();
-    const matches = !query || searchable.includes(query);
+    const matches = !query || searchable.includes(query) || key === searchedDateKey;
 
     const button = document.createElement("button");
     button.className = "day-cell";
     if (date.getMonth() !== month) button.classList.add("other-month");
     if (key === toKey(new Date())) button.classList.add("today");
     if (key === toKey(selectedDate)) button.classList.add("selected");
+    if (key === searchedDateKey) button.classList.add("search-match");
     if (!matches) button.style.opacity = "0.35";
 
     button.innerHTML = `
