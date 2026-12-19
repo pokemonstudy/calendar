@@ -106,6 +106,87 @@ function formatDate(date) {
   });
 }
 
+function normalizeSearchText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/[./]/g, "-")
+    .replace(/년/g, "-")
+    .replace(/월/g, "-")
+    .replace(/일/g, "");
+}
+
+function parseSearchDate(query) {
+  const normalized = normalizeSearchText(query);
+  let match = normalized.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+
+  match = normalized.match(/^(\d{1,2})-(\d{1,2})$/);
+  if (match) {
+    const year = Object.keys(events)[0]?.slice(0, 4);
+    if (year) {
+      return new Date(Number(year), Number(match[1]) - 1, Number(match[2]));
+    }
+  }
+
+  return null;
+}
+
+function findSearchMatch(query) {
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return null;
+
+  const parsedDate = parseSearchDate(query);
+  if (
+    parsedDate
+    && !Number.isNaN(parsedDate.getTime())
+    && parsedDate.getMonth() >= 0
+  ) {
+    const key = toKey(parsedDate);
+    const [year, month, day] = key.split("-").map(Number);
+    if (
+      parsedDate.getFullYear() === year
+      && parsedDate.getMonth() + 1 === month
+      && parsedDate.getDate() === day
+    ) {
+      return parsedDate;
+    }
+  }
+
+  const eventKeys = Object.keys(events).sort();
+  for (const key of eventKeys) {
+    const searchable = [
+      key,
+      ...events[key].map((event) => `${event.title || ""} ${event.note || ""}`),
+    ].join(" ");
+    if (normalizeSearchText(searchable).includes(normalizedQuery)) {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+  }
+
+  const mealYear = Object.keys(events)[0]?.slice(0, 4);
+  if (mealYear) {
+    for (
+      let date = new Date(Number(mealYear), 0, 1);
+      date.getFullYear() === Number(mealYear);
+      date.setDate(date.getDate() + 1)
+    ) {
+      const meal = meals[date.getDay()] || [];
+      if (
+        normalizeSearchText([toKey(date), ...meal].join(" "))
+          .includes(normalizedQuery)
+      ) {
+        return new Date(date);
+      }
+    }
+  }
+
+  return null;
+}
+
 function getReminderTimestamp(reminder) {
   const [year, month, day] = reminder.date.split("-").map(Number);
   const [hour, minute] = (reminder.time || "09:00").split(":").map(Number);
@@ -678,7 +759,16 @@ document.querySelector("#clearReminders").addEventListener("click", () => {
 
 gradeSelect.addEventListener("change", renderDetails);
 classSelect.addEventListener("change", renderDetails);
-searchInput.addEventListener("input", renderCalendar);
+searchInput.addEventListener("input", () => {
+  const match = findSearchMatch(searchInput.value.trim());
+  if (match) {
+    selectedDate = match;
+    currentDate = new Date(match.getFullYear(), match.getMonth(), 1);
+    render();
+  } else {
+    renderCalendar();
+  }
+});
 editTimetableButton.addEventListener("click", openTimetableEditor);
 
 document.addEventListener("visibilitychange", checkReminders);
